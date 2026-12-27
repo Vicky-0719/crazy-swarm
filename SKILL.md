@@ -1,78 +1,98 @@
 ---
 name: crazy-swarm
 description: >-
-  Orchestrate a heterogeneous DIY multi-agent swarm ("Crazy Swarm") where the
-  host AI agent acts as Coordinator and dispatches diverse Model x Harness CLI
-  workers (Codex CLI, Claude Code, Pi CLI, OpenCode, and Direct API) across
-  pluggable API supplies (native CLI logins, OpenRouter, custom relays, official
-  API keys, or local Ollama/vLLM). Use when the user invokes "crazy swarm",
-  "multi-model brainstorm", "blind critique", or wants heterogeneous research or
-  engineering ideation across multiple models and agent harnesses.
+  Orchestrate a heterogeneous multi-agent swarm ("Crazy Swarm v2") where the host
+  AI agent acts as Coordinator and dispatches high-concurrency Model x Harness
+  combinations (Codex CLI, Claude Code, Pi CLI, OpenCode, Direct API) across
+  pluggable API supplies. Supports Mode A (read-only research ideation / engineering
+  RFCs + blind red-team critique) and Mode B (isolated git worktree parallel coding
+  + automated --eval-cmd benchmarking + diff comparison + winner merge), with a
+  Swarm-parity live dynamic web dashboard. Use whenever the user invokes "crazy swarm",
+  "模式A", "模式B", "多模型并行实验", "多模型头脑风暴", or wants Model x Harness
+  parallel experimentation with live board supervision.
 ---
 
-# Crazy Swarm (Portable Mode A: Heterogeneous Ideation & Blind Critique)
+# Crazy Swarm v2 (Mode A Ideation & Mode B Parallel Worktree Experiments)
 
-You (the current conversation) act as the **Coordinator**. You dispatch heterogeneous `Model x Harness` workers in parallel using the bundled script [crazy_swarm.py](./scripts/crazy_swarm.py), run blind cross-model red-team critiques, and synthesize the final ranked recommendations.
+You (the current conversation) are the **Coordinator**. You drive heterogeneous `Model x Harness` combinations through the single unified script [crazy_swarm.py](./scripts/crazy_swarm.py) and its live dashboard renderer [dashboard_ui.py](./scripts/dashboard_ui.py).
 
-All Mode-A workers run strictly **read-only**. No plaintext API keys are ever written to configs or run logs.
+All personal configs, run logs, and isolated git worktrees live in `$CRAZY_SWARM_HOME` (defaults to `~/.crazy-swarm`; users on tight system drives set `CRAZY_SWARM_HOME` to a data drive).
 
-## First-Time Setup Check
+## Human-Supervision Reporting Standard (Always Follow)
 
-Before running any task, verify the user's local environment at **zero API cost**:
+When reporting swarm progress in chat or on the dashboard:
+- **Use concise Chinese by default** (matching the user's language).
+- **Hide internal agent plumbing noise** (raw worktree paths, temp JSON paths, verbose logs) from top-level human updates — surface them only if asked or inside collapsible details.
+- **Bold key progress signals and breakthroughs** (e.g., **【重大突破】**, new best metric scores, test pass counts, winner branch, or blocking risks).
+
+## First-Time Check (Zero Cost)
 
 ```bash
 python scripts/crazy_swarm.py doctor
 ```
 
-If `$CRAZY_SWARM_HOME` (default `~/.crazy-swarm`) is not initialized yet, run:
+If `$CRAZY_SWARM_HOME` is not configured yet, run `python scripts/crazy_swarm.py init` and consult [api-supply-guide.md](./references/api-supply-guide.md).
+
+## Mandatory Cost-Approval Gate
+
+Before invoking `diverge`, `critique`, `experiment`, or `smoke-test` (anything that calls paid APIs or subscriptions):
+1. Run a zero-cost dry-run plan first:
+   ```bash
+   python scripts/crazy_swarm.py plan --stage experiment --roster default --context-dir "<repo>"
+   ```
+   Or for a Cartesian `Model x Harness` sweep:
+   ```bash
+   python scripts/crazy_swarm.py plan --stage experiment --harnesses codex claude pi opencode --models provider/m1 provider/m2
+   ```
+2. Show the exact `(worker, harness, provider, model)` matrix to the user and **wait for explicit approval** before executing (unless already approved in the current request).
+
+---
+
+## Mode A: Read-Only Ideation / Engineering RFC + Blind Critique
 
 ```bash
-python scripts/crazy_swarm.py init
+# Stage 1: concurrent read-only divergence (research or engineering template)
+python scripts/crazy_swarm.py diverge \
+  --task-type research \
+  --prompt-file "<prompt.md>" \
+  --roster default \
+  --context-dir "<dir>" \
+  --live
+
+# Stage 2: anonymized red-team review
+python scripts/crazy_swarm.py critique --run-id <RUN_ID> --roster critique
 ```
 
-`init` detects installed CLI harnesses (`codex`, `claude`, `pi`, `opencode`) and available API supplies (native logins, `OPENROUTER_API_KEY`, official provider env vars, custom OpenAI/Anthropic relay env vars, or local Ollama) and writes starter `providers.json` and `rosters.json` into `$CRAZY_SWARM_HOME`. See [api-supply-guide.md](./references/api-supply-guide.md) when helping the user configure a new provider or relay.
+- Use `--task-type engineering` for architecture RFCs, refactoring plans, and bug root-cause panels.
+- Use `--no-tools` for purely conceptual ideation without local file reading.
 
-> Tip for tight system disks: set `CRAZY_SWARM_HOME=/path/on/data-drive/crazy-swarm` so all run logs, boards, and ephemeral Pi/OpenCode configs stay off the OS drive.
+---
 
-## Mandatory Coordinator Workflow
+## Mode B: High-Concurrency Isolated `git worktree` Experiments + Eval + Winner Merge
 
-### Step 1: Frame & Dry-Run Plan (Zero Cost)
-
-1. Clarify the user's prompt and note any optional local context directory (`--context-dir`) or key files (`--files`).
-2. Run a zero-cost dry-run plan to inspect the exact lineup and readiness:
-   ```bash
-   python scripts/crazy_swarm.py plan --roster default --context-dir "<dir>"
-   ```
-3. **Cost-Approval Gate**: Show the user the exact `(worker, harness, provider, model)` lineup and wait for explicit approval before executing any paid API or subscription calls (unless the user already approved that exact run in the current message).
-
-### Step 2: Stage 1 — Blind Parallel Divergence (`diverge`)
-
-1. Save the refined prompt to a temp/run file (or pass `--prompt`) and launch workers concurrently in read-only mode:
-   ```bash
-   python scripts/crazy_swarm.py diverge --prompt-file "<prompt.md>" --roster default --context-dir "<dir>"
-   ```
-   - Pass `--no-tools` for purely conceptual prompts that do not need local file reading.
-   - Override presets on the fly with `--workers [id=]harness:provider/model` (e.g. `pi:openrouter/moonshotai/kimi-k2.5`).
-2. **Optional Host Synergy**: While Stage 1 runs, you may optionally run a web search or native read-only subagent using your host quota to check recent literature / prior art.
-3. Inspect the generated outputs inside `$CRAZY_SWARM_HOME/runs/<run_id>/`:
-   - `board_public.md` (labeled by worker)
-   - `board_blind.md` (anonymized as `Proposal A / B / C / ...`)
-   - `dashboard.html` (interactive local browser board with Blind / Unblind toggle)
-
-### Step 3: Stage 2 — Blind Red-Team Critique (`critique`, optional or requested)
-
-Feed `board_blind.md` to adversarial reviewers so model/harness branding cannot bias scoring:
+Each worker gets its own isolated `git worktree` and branch (`crazy/<run_id>/<worker_id>`), runs with write + test execution permissions, and is judged mechanically by `--eval-cmd` (plus optional `--metric-regex` / `--metric-name` / `--metric-goal max|min`).
 
 ```bash
-python scripts/crazy_swarm.py critique --run-id <run_id> --roster critique
+# Run parallel Model x Harness experiments with live auto-refresh board
+python scripts/crazy_swarm.py experiment \
+  --repo "<git_repo_path>" \
+  --prompt-file "<task.md>" \
+  --harnesses codex claude pi opencode \
+  --models "<provider/modelA>" "<provider/modelB>" \
+  --concurrency 6 \
+  --eval-cmd "pytest -q" \
+  --metric-regex "AUROC[=:]\s*([0-9.]+)" \
+  --metric-name "AUROC" \
+  --metric-goal max \
+  --live
 ```
 
-Inspect `critique_board.md`, `blind_map.json`, and the updated `dashboard.html`.
+### Reviewing Results, Merging Winner, and Cleaning Up
 
-### Step 4: Unblind & Synthesize
-
-Deliver a concise decision report to the user:
-1. **Ranked Top Ideas** (idea, originating `Model x Harness`, Novelty / Feasibility / Impact summary).
-2. **Cross-Pollination Hybrids** (best mechanism from Proposal X combined with framing/evaluation from Proposal Y).
-3. **Kill List & Fatal Risks** (ideas rejected by red-team critique or colliding with prior art).
-4. **Smallest Falsifiable Next Experiment** to validate the winning idea.
+1. Open the Live Dynamic Board (`http://127.0.0.1:8765` while running, or reopen anytime via `python scripts/crazy_swarm.py serve --run-id <RUN_ID>`) or static `$CRAZY_SWARM_HOME/runs/<RUN_ID>/dashboard.html`.
+2. Summarize the leaderboard for the user (highlighting **breakthrough metrics**, pass/fail status, and high-level diff trade-offs without dumping internal paths).
+3. Once the user picks a winner, merge cleanly into the main repo and prune temporary worktrees:
+   ```bash
+   python scripts/crazy_swarm.py merge --run-id <RUN_ID> --worker <WINNER_ID>
+   python scripts/crazy_swarm.py cleanup --run-id <RUN_ID> --keep-winner <WINNER_ID> --delete-branches
+   ```

@@ -1,50 +1,38 @@
-# Crazy Swarm
+# Crazy Swarm v2
 
-A portable, zero-dependency **Agent Skill** for orchestrating **heterogeneous `Model × Harness` swarms** (Mode A: blind multi-agent ideation, adversarial peer review, and a standalone interactive HTML board).
+A portable, zero-dependency **Agent Skill** for orchestrating **high-concurrency, heterogeneous `Model × Harness` swarms** — supporting both **Mode A** (blind ideation & engineering RFCs) and **Mode B** (isolated `git worktree` parallel coding, automated evaluation, diff comparison, and one-command winner merge) with a **Swarm-parity live dynamic dashboard**.
 
-Instead of locking every worker to one model family or one agent runtime, your primary chat agent (Antigravity, Claude Code, Codex, etc.) acts as the **Coordinator** and dispatches diverse headless CLI harnesses in parallel:
+Your primary agent conversation (Antigravity, Claude Code, Codex, etc.) acts as the **Coordinator**, dispatching diverse headless CLI harnesses concurrently:
 
-- **Codex CLI** (`codex exec --sandbox read-only`)
+- **Codex CLI** (`codex exec`)
 - **Claude Code** (`claude -p --output-format json`)
-- **Pi CLI** (`pi -p --mode json` — minimalist 4-tool harness)
+- **Pi CLI** (`pi -p --mode json` — minimalist harness)
 - **OpenCode** (`opencode run --pure --format json`)
-- **Direct API** (zero external CLI dependency fallback)
-
-All Mode-A workers run **strictly read-only**, and **no plaintext API keys are ever persisted** to generated harness configs or run logs.
+- **Direct API** (zero external CLI dependency fallback for Mode A)
 
 ---
 
-## Why `Model × Harness`?
+## Key Capabilities
 
-Running the same prompt across different model families *and* different agent harnesses yields genuinely orthogonal research and engineering ideas. Crazy Swarm enforces a two-stage blind loop to eliminate brand bias and groupthink:
-
-1. **Stage 1 — Blind Parallel Divergence (`diverge`)**: Every `Model × Harness` worker works independently in read-only mode and writes a structured proposal (reframing, concrete mechanisms, MVP experiment, biggest risk).
-2. **Stage 2 — Anonymized Red-Team Critique (`critique`)**: Proposals are stripped of model/harness identities into `Proposal A / B / C / ...` (`board_blind.md`) and audited by strict adversarial reviewers.
-3. **Interactive Board (`dashboard.html`)**: Every run generates a self-contained static HTML dashboard with a one-click **Blind / Unblind** toggle, latency badges, and side-by-side critique view.
-
----
-
-## Pluggable API Supply (Works With Whatever You Have)
-
-Harnesses are completely decoupled from model API supplies via `$CRAZY_SWARM_HOME/providers.json` (defaults to `~/.crazy-swarm`):
-
-| Supply Pattern | Best For | Setup |
-| :--- | :--- | :--- |
-| **`native`** | Users already logged into `codex`, `claude`, or `pi` subscriptions | Zero config — passes through existing CLI login |
-| **`openrouter`** | Easiest single-key multi-family setup | `export OPENROUTER_API_KEY="sk-or-..."` |
-| **Custom Relay** (`relay_chat` / `relay_anthropic`) | LiteLLM, NewAPI, OneAPI, or lab gateways | `CRAZY_SWARM_RELAY_URL` + `CRAZY_SWARM_RELAY_KEY` |
-| **First-Party Keys** (`openai`, `anthropic`, `deepseek`) | Official multi-vendor keys | Standard env vars (`OPENAI_API_KEY`, etc.) |
-| **Local Models** (`ollama`) | Free / offline / private repositories | `http://localhost:11434/v1` (no real key needed) |
-
-See [references/api-supply-guide.md](./references/api-supply-guide.md) for full details (including optional read-only `cc-switch` key resolution and installing Pi CLI off your OS drive).
+1. **Combinatorial `Model × Harness` Matrix Fan-Out**  
+   Pick a preset `--roster`, pass custom `--workers`, or run full Cartesian sweeps with `--harnesses codex claude pi opencode --models ... --concurrency N`.
+2. **Mode A — Read-Only Ideation / Engineering RFC + Blind Critique**
+   - Supports `--task-type research` (top-conference proposals) and `--task-type engineering` (architecture RFCs & refactoring plans).
+   - Auto-anonymizes proposals into `Proposal A / B / C` for unbiased red-team review (`critique`).
+3. **Mode B — Parallel `git worktree` Experiments + Mechanical Eval + Winner Merge**
+   - Provisions an isolated `git worktree` and branch (`crazy/<run_id>/<worker_id>`) per worker — zero file collisions, main branch untouched.
+   - Runs `--eval-cmd` automatically in each worktree, parses quantitative metrics via `--metric-regex` (`max` or `min`), captures full `git diff`, and ranks all branches on a live leaderboard.
+   - One-command `merge` for the winning branch and `cleanup` for temporary worktrees.
+4. **Swarm-Parity Live Dynamic Dashboard (`serve` / `--live`)**
+   - Auto-refreshes every 2 seconds via built-in Python HTTP server (`/api/state`) and also snapshots an offline `dashboard.html`.
+   - 4 supervision tabs: **Overview & Breakthrough Signals**, **Members**, **Human-Facing Live Board** (internal file paths hidden by default behind collapsible technical drawers), and **Side-by-Side Diff / Blind Proposal Compare**.
+   - Built-in **ZH / EN** instant language toggle and bold highlighting for key progress signals & breakthroughs.
+5. **Pluggable API Supply (Zero Plaintext Secrets on Disk)**  
+   Decouples Harnesses from Providers via `$CRAZY_SWARM_HOME/providers.json`: works with **native CLI logins**, **OpenRouter**, **custom relays (LiteLLM / NewAPI / OneAPI)**, **official API keys**, **local Ollama / vLLM**, and optional read-only **`cc-switch`** lookup. See [references/api-supply-guide.md](./references/api-supply-guide.md).
 
 ---
 
 ## Installation
-
-### As an Agent Skill (Antigravity / Claude Code / Codex / Open Agent Skills)
-
-Clone into your global or project skills folder:
 
 ```bash
 # Antigravity global skill
@@ -58,65 +46,31 @@ git clone https://github.com/Vicky-0719/crazy-swarm.git .agents/skills/crazy-swa
 
 ## Quick Start
 
-1. **Initialize local config (zero API cost)**  
-   Optionally set `CRAZY_SWARM_HOME=/path/on/data-drive/crazy-swarm` if your system drive is tight.
-
-   ```bash
-   python scripts/crazy_swarm.py init
-   python scripts/crazy_swarm.py doctor
-   ```
-
-2. **Preview execution plan (dry run, zero cost)**
-
-   ```bash
-   python scripts/crazy_swarm.py plan --roster default
-   ```
-
-3. **Run a minimal smoke test**
-
-   ```bash
-   python scripts/crazy_swarm.py smoke-test --roster default
-   ```
-
-4. **Run Mode A: Blind Divergence + Red-Team Critique**
-
-   ```bash
-   python scripts/crazy_swarm.py diverge \
-     --prompt "Propose concrete, falsifiable research ideas for evaluating agent harness engineering." \
-     --roster default
-
-   python scripts/crazy_swarm.py critique --run-id <RUN_ID> --roster critique
-   ```
-
-   Open `$CRAZY_SWARM_HOME/runs/<RUN_ID>/dashboard.html` in your browser to inspect all proposals and toggle **Blind / Unblind**.
-
-### Custom `Model × Harness` Mixes on the Fly
-
 ```bash
-python scripts/crazy_swarm.py diverge \
-  --prompt "How should we design memory compaction for 24-hour coding agents?" \
-  --workers \
-    "codex_a=codex:native/gpt-5.4" \
-    "pi_kimi=pi:openrouter/moonshotai/kimi-k2.5" \
-    "oc_ds=opencode:openrouter/deepseek/deepseek-r1"
-```
+# 1. Initialize local supply config (optionally set CRAZY_SWARM_HOME to a data drive)
+python scripts/crazy_swarm.py init
+python scripts/crazy_swarm.py doctor
 
----
+# 2. Dry-run a combinatorial matrix plan (zero cost)
+python scripts/crazy_swarm.py plan --stage experiment \
+  --harnesses codex claude pi opencode \
+  --models native/gpt-5.4 openrouter/deepseek/deepseek-r1
 
-## Repository Layout
+# 3. Mode B: parallel worktree experiments + auto eval + live dashboard
+python scripts/crazy_swarm.py experiment \
+  --repo /path/to/your/git-repo \
+  --prompt "Optimize retrieval latency while keeping Recall@10 >= 0.92" \
+  --roster default \
+  --eval-cmd "pytest -q && python eval_bench.py" \
+  --metric-regex "Recall@10[=:]\s*([0-9.]+)" \
+  --metric-name "Recall@10" \
+  --metric-goal max \
+  --live
 
-```text
-crazy-swarm/
-├── SKILL.md                     # Agent Skill instructions for the Coordinator
-├── README.md                    # Documentation & quickstart
-├── LICENSE                      # MIT License
-├── scripts/
-│   └── crazy_swarm.py           # Cross-platform Python 3 dispatcher (stdlib only)
-├── resources/
-│   ├── providers.example.json   # Pluggable API supply templates
-│   └── rosters.example.json     # Preset Model x Harness rosters
-└── references/
-    └── api-supply-guide.md      # Guide for native CLIs, OpenRouter, relays, and Ollama
+# 4. Inspect live board anytime, then merge the winner & clean up
+python scripts/crazy_swarm.py serve --run-id latest
+python scripts/crazy_swarm.py merge --run-id <RUN_ID> --worker <WINNER_ID>
+python scripts/crazy_swarm.py cleanup --run-id <RUN_ID> --keep-winner <WINNER_ID> --delete-branches
 ```
 
 ## License
