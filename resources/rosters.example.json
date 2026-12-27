@@ -1,0 +1,113 @@
+{
+  "default_timeout_sec": 240,
+  "rosters": {
+    "default": {
+      "description": "4-way heterogeneous Mode-A ideation panel (mixes native CLIs + OpenRouter/API supplies)",
+      "workers": [
+        {
+          "id": "codex_architect",
+          "harness": "codex",
+          "provider": "native",
+          "model": "gpt-5.4",
+          "role": "Systems & Feasibility Architect",
+          "lens": "Focus on concrete mechanisms, clean ablations, engineering tractability, and falsifiable minimal experiments."
+        },
+        {
+          "id": "claude_methodologist",
+          "harness": "claude",
+          "provider": "native",
+          "model": "claude-sonnet-4-6",
+          "role": "First-Principles Methodologist",
+          "lens": "Question hidden assumptions in prior work, expose conceptual bottlenecks, and propose crisp theoretical or algorithmic reframings."
+        },
+        {
+          "id": "pi_contrarian",
+          "harness": "pi",
+          "provider": "openrouter",
+          "model": "moonshotai/kimi-k2.5",
+          "role": "Contrarian Cross-Domain Ideator",
+          "lens": "Look for non-obvious cross-disciplinary transfers, surprising failure modes, and high-upside unconventional ideas."
+        },
+        {
+          "id": "opencode_minimalist",
+          "harness": "opencode",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-r1",
+          "role": "High-Leverage Minimalist",
+          "lens": "Optimize for maximum gain-to-complexity ratio: simple interventions that unlock disproportionate empirical or conceptual leverage."
+        }
+      ]
+    },
+    "zero_cli_openrouter": {
+      "description": "Works with ZERO external CLI installs — pure direct_api via OPENROUTER_API_KEY",
+      "workers": [
+        {
+          "id": "api_gpt",
+          "harness": "direct_api",
+          "provider": "openrouter",
+          "model": "openai/gpt-5.4",
+          "role": "Systems & Feasibility Architect",
+          "lens": "Propose concrete, testable mechanisms and minimal validation experiments."
+        },
+        {
+          "id": "api_claude",
+          "harness": "direct_api",
+          "provider": "openrouter",
+          "model": "anthropic/claude-sonnet-4.6",
+          "role": "First-Principles Methodologist",
+          "lens": "Expose hidden assumptions and offer rigorous algorithmic reframings."
+        },
+        {
+          "id": "api_deepseek",
+          "harness": "direct_api",
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-r1",
+          "role": "High-Leverage Minimalist",
+          "lens": "Find simple, surprising interventions with disproportionate leverage."
+        }
+      ]
+    },
+    "local_ollama": {
+      "description": "100% offline/free ideation panel backed by local Ollama",
+      "workers": [
+        {
+          "id": "pi_qwen_local",
+          "harness": "pi",
+          "provider": "ollama",
+          "model": "qwen3:32b",
+          "role": "Structured Research Planner",
+          "lens": "Propose well-scoped hypotheses with clear baselines and metrics."
+        },
+        {
+          "id": "api_deepseek_local",
+          "harness": "direct_api",
+          "provider": "ollama",
+          "model": "deepseek-r1:32b",
+          "role": "Contrarian Explorer",
+          "lens": "Challenge conventional framing and suggest bold alternative designs."
+        }
+      ]
+    },
+    "critique": {
+      "description": "2-way adversarial top-conference red-team reviewers for Stage 2 blind critique",
+      "workers": [
+        {
+          "id": "critic_conceptual",
+          "harness": "claude",
+          "provider": "native",
+          "model": "claude-sonnet-4-6",
+          "role": "Strict Area Chair & Conceptual Critic",
+          "lens": "Attack weak assumptions, novelty inflation, hidden confounders, and unconvincing baselines. Be brutally honest."
+        },
+        {
+          "id": "critic_empirical",
+          "harness": "codex",
+          "provider": "native",
+          "model": "gpt-5.4",
+          "role": "Empirical & Engineering Reviewer",
+          "lens": "Audit feasibility, compute realism, evaluation flaws, and whether the claimed gain actually follows from the proposed mechanism."
+        }
+      ]
+    }
+  }
+}

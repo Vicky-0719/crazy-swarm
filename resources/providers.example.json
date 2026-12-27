@@ -1,0 +1,66 @@
+{
+  "providers": {
+    "native": {
+      "mode": "native",
+      "description": "Pass-through mode: uses each CLI's own login/subscription/config without overriding BASE_URL or keys."
+    },
+    "openrouter": {
+      "mode": "openai_compatible",
+      "base_url": "https://openrouter.ai/api/v1",
+      "api_key_env": "OPENROUTER_API_KEY",
+      "description": "Unified aggregator supporting OpenAI, Anthropic, Google, DeepSeek, Kimi, Qwen, and open-weight models.",
+      "default_models": [
+        "openai/gpt-5.4",
+        "anthropic/claude-sonnet-4.6",
+        "google/gemini-2.5-pro",
+        "deepseek/deepseek-r1",
+        "moonshotai/kimi-k2.5",
+        "qwen/qwen3-coder-plus"
+      ]
+    },
+    "openai": {
+      "mode": "openai_responses",
+      "base_url": "https://api.openai.com/v1",
+      "api_key_env": "OPENAI_API_KEY",
+      "description": "Official OpenAI API (Responses & Chat).",
+      "default_models": ["gpt-5.4", "gpt-5.4-mini", "o3"]
+    },
+    "anthropic": {
+      "mode": "anthropic",
+      "base_url": "https://api.anthropic.com",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "description": "Official Anthropic Messages API.",
+      "default_models": ["claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5"]
+    },
+    "deepseek": {
+      "mode": "openai_compatible",
+      "base_url": "https://api.deepseek.com/v1",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "description": "Official DeepSeek OpenAI-compatible API.",
+      "default_models": ["deepseek-reasoner", "deepseek-chat"]
+    },
+    "relay_chat": {
+      "mode": "openai_compatible",
+      "base_url_env": "CRAZY_SWARM_RELAY_URL",
+      "base_url_suffix": "/v1",
+      "api_key_env": "CRAZY_SWARM_RELAY_KEY",
+      "description": "Custom OpenAI-compatible relay (LiteLLM, NewAPI, OneAPI, etc.). Set CRAZY_SWARM_RELAY_URL & CRAZY_SWARM_RELAY_KEY.",
+      "default_models": ["gpt-5.4", "deepseek-reasoner", "kimi-k2.5", "qwen3-plus"]
+    },
+    "relay_anthropic": {
+      "mode": "anthropic",
+      "base_url_env": "CRAZY_SWARM_RELAY_URL",
+      "api_key_env": "CRAZY_SWARM_RELAY_KEY",
+      "description": "Custom Anthropic-compatible relay endpoint.",
+      "default_models": ["claude-opus-4-6", "claude-sonnet-4-6"]
+    },
+    "ollama": {
+      "mode": "openai_compatible",
+      "base_url": "http://localhost:11434/v1",
+      "allow_dummy_key": true,
+      "dummy_key": "ollama",
+      "description": "Local Ollama server (zero marginal API cost).",
+      "default_models": ["qwen3:32b", "deepseek-r1:32b"]
+    }
+  }
+}

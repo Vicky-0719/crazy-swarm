@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Local secrets & runtime state
+.env
+.env.*
+providers.json
+rosters.json
+runs/
+runtime/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
