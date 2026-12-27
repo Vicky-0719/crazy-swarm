@@ -4,6 +4,7 @@ A portable, zero-dependency **Agent Skill** for orchestrating **high-concurrency
 
 Your primary agent conversation (Antigravity, Claude Code, Codex, etc.) acts as the **Coordinator**, dispatching diverse headless CLI harnesses concurrently:
 
+- **Antigravity CLI (`agy`)** (`agy --model gemini-4-neon-high / gemini-4-carbon-high --output-format json`)
 - **Codex CLI** (`codex exec`)
 - **Claude Code** (`claude -p --output-format json`)
 - **Pi CLI** (`pi -p --mode json` — minimalist harness)

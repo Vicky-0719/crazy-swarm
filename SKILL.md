@@ -18,6 +18,19 @@ You (the current conversation) are the **Coordinator**. You drive heterogeneous 
 
 All personal configs, run logs, and isolated git worktrees live in `$CRAZY_SWARM_HOME` (defaults to `~/.crazy-swarm`; users on tight system drives set `CRAZY_SWARM_HOME` to a data drive).
 
+## Mandatory Ideation Rule: Always Include Gemini 4 (Neon & Carbon)
+
+**Gemini 4 Neon** and **Gemini 4 Carbon** excel at high-novelty ideation and problem reframing. Whenever running **Mode A ideation** (or brainstorming before Mode B), ALWAYS include Gemini 4 Neon and/or Carbon in the panel via either:
+1. **Direct `agy` CLI Harness (recommended, included in `default` & `ideation_frontier` rosters)**:
+   - `agy` × `native/gemini-4-neon-high` (or `gemini-4-neon-xhigh`)
+   - `agy` × `native/gemini-4-carbon-high`
+   - Uses your signed-in Antigravity quota directly (zero third-party relay cost) and works in both Mode A and Mode B!
+2. **Host Native Subagent + `inject` (alternative when coordinating inside Antigravity Desktop)**:
+   - Spawn `invoke_subagent` with `Model: "Gemini Neon (High)"` and/or `"Gemini Carbon (High)"` in parallel with CLI workers, then merge their markdown outputs into the exact same blind board and dashboard before Stage 2 critique:
+     ```bash
+     python scripts/crazy_swarm.py inject --run-id <RUN_ID> --id agy_neon --harness antigravity --model gemini-4-neon-high --file "<neon_out.md>"
+     ```
+
 ## Human-Supervision Reporting Standard (Always Follow)
 
 When reporting swarm progress in chat or on the dashboard:

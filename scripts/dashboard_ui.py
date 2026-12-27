@@ -23,8 +23,8 @@ from typing import Any
 
 def build_state_payload(run_dir: Path) -> dict[str, Any]:
     manifest_p = run_dir / "manifest.json"
-    manifest = json.loads(manifest_p.read_text(encoding="utf-8")) if manifest_p.exists() else {}
-    blind_map = json.loads((run_dir / "blind_map.json").read_text(encoding="utf-8")) if (run_dir / "blind_map.json").exists() else {}
+    manifest = json.loads(manifest_p.read_text(encoding="utf-8-sig")) if manifest_p.exists() else {}
+    blind_map = json.loads((run_dir / "blind_map.json").read_text(encoding="utf-8-sig")) if (run_dir / "blind_map.json").exists() else {}
     prompt_text = (run_dir / "prompt.md").read_text(encoding="utf-8") if (run_dir / "prompt.md").exists() else ""
     critique_md = (run_dir / "critique_board.md").read_text(encoding="utf-8") if (run_dir / "critique_board.md").exists() else ""
 

@@ -2,8 +2,24 @@
   "default_timeout_sec": 240,
   "rosters": {
     "default": {
-      "description": "4-way heterogeneous Mode-A ideation panel (mixes native CLIs + OpenRouter/API supplies)",
+      "description": "5-way heterogeneous Mode-A ideation panel (Antigravity Gemini 4 Neon/Carbon + Codex + Claude Code + Pi + OpenCode)",
       "workers": [
+        {
+          "id": "agy_neon",
+          "harness": "agy",
+          "provider": "native",
+          "model": "gemini-4-neon-high",
+          "role": "Frontier Ideator & Deep Theorist (Gemini 4 Neon)",
+          "lens": "Push beyond incremental tweaks: discover deep structural bottlenecks and high-novelty formulations."
+        },
+        {
+          "id": "agy_carbon",
+          "harness": "agy",
+          "provider": "native",
+          "model": "gemini-4-carbon-high",
+          "role": "Strategic Synthesizer (Gemini 4 Carbon)",
+          "lens": "Combine conceptual originality with razor-sharp empirical design and contrarian reframings."
+        },
         {
           "id": "codex_architect",
           "harness": "codex",

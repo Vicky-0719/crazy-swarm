@@ -350,6 +350,12 @@ def resolve_bin(harness: str) -> str | None:
         if p.exists():
             return str(p)
 
+    # Check Antigravity CLI default install location on Windows
+    if harness == "agy" and os.name == "nt":
+        agy_local = Path(os.environ.get("LOCALAPPDATA", "")) / "agy" / "bin" / "agy.exe"
+        if agy_local.exists():
+            return str(agy_local)
+
     candidates = [f"{harness}.cmd", f"{harness}.exe", harness] if os.name == "nt" else [harness]
     for c in candidates:
         found = shutil.which(c)
@@ -546,6 +552,28 @@ def extract_claude_json_text(raw: str) -> str:
                 obj = json.loads(line)
                 if isinstance(obj, dict) and isinstance(obj.get("result"), str):
                     return obj["result"].strip()
+            except Exception:
+                continue
+    return text
+
+
+def extract_agy_json_text(raw: str) -> str:
+    text = raw.strip()
+    if not text:
+        return ""
+    try:
+        obj = json.loads(text)
+        if isinstance(obj, dict) and isinstance(obj.get("response"), str):
+            return obj["response"].strip()
+    except Exception:
+        pass
+    for line in reversed(text.splitlines()):
+        line = line.strip()
+        if line.startswith("{"):
+            try:
+                obj = json.loads(line)
+                if isinstance(obj, dict) and isinstance(obj.get("response"), str):
+                    return obj["response"].strip()
             except Exception:
                 continue
     return text
@@ -770,6 +798,26 @@ def execute_worker_core(
             cmd += [f"@{prompt_file}", "Follow every instruction in the attached prompt file completely."]
             extra_env["PI_OFFLINE"] = "1"
 
+        elif harness == "agy":
+            # Antigravity CLI native harness (ideal for Gemini 4 Neon / Gemini 4 Carbon on desktop quota)
+            prompt_arg = (
+                prompt_text
+                if len(prompt_text) <= 2500 and "\n" not in prompt_text
+                else f"Read the prompt file at {prompt_file} and follow every instruction inside it completely."
+            )
+            cmd = [
+                bin_path,
+                "--model", model,
+                "--output-format", "json",
+                "--disable-slash-commands",
+                "--add-dir", str(out_dir),
+            ]
+            if writable:
+                cmd += ["--mode", "accept-edits", "--dangerously-skip-permissions"]
+            else:
+                cmd += ["--sandbox"]
+            cmd += ["-p", prompt_arg]
+
         elif harness == "opencode":
             oc_model = model if "/" in model else f"{provider_info['name']}/{model}"
             cmd = [
@@ -807,8 +855,30 @@ def execute_worker_core(
             content = codex_out_file.read_text(encoding="utf-8", errors="replace").strip()
         elif harness == "claude":
             content = extract_claude_json_text(raw_stdout)
+        elif harness == "agy":
+            content = extract_agy_json_text(raw_stdout)
         elif harness == "pi":
             content = extract_pi_json_text(raw_stdout)
+        elif harness == "agy":
+            # Antigravity CLI native harness (ideal for Gemini 4 Neon / Gemini 4 Carbon on desktop quota)
+            prompt_arg = (
+                prompt_text
+                if len(prompt_text) <= 2500 and "\n" not in prompt_text
+                else f"Read the prompt file at {prompt_file} and follow every instruction inside it completely."
+            )
+            cmd = [
+                bin_path,
+                "--model", model,
+                "--output-format", "json",
+                "--disable-slash-commands",
+                "--add-dir", str(out_dir),
+            ]
+            if writable:
+                cmd += ["--mode", "accept-edits", "--dangerously-skip-permissions"]
+            else:
+                cmd += ["--sandbox"]
+            cmd += ["-p", prompt_arg]
+
         elif harness == "opencode":
             content = extract_opencode_json_text(raw_stdout)
         else:
@@ -939,7 +1009,7 @@ def parse_target_model(harness: str, target: str) -> tuple[str, str]:
     if "/" in target:
         provider, model = target.split("/", 1)
         return provider, model
-    provider = "native" if harness in ("codex", "claude") else "openrouter"
+    provider = "native" if harness in ("codex", "claude", "agy") else "openrouter"
     return provider, target
 
 
@@ -1038,7 +1108,7 @@ def cmd_init(args: argparse.Namespace) -> int:
             print(f"Exists (kept): {dst}")
 
     print("\nDetected local harnesses:")
-    for h in ("codex", "claude", "pi", "opencode", "direct_api"):
+    for h in ("agy", "codex", "claude", "pi", "opencode", "direct_api"):
         print(f"  - {h:10s}: {resolve_bin(h) or 'not found'}")
 
     print("\nDetected API key env vars:")
@@ -1055,7 +1125,7 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
     print(f"rosters.json    : {ROSTERS_PATH if ROSTERS_PATH.exists() else RESOURCES_DIR / 'rosters.example.json'}")
 
     print("\n=== HARNESS BINARIES ===")
-    for h in ("codex", "claude", "pi", "opencode", "direct_api"):
+    for h in ("agy", "codex", "claude", "pi", "opencode", "direct_api"):
         print(f"  {h:10s} : {resolve_bin(h) or 'MISSING'}")
 
     print("\n=== CONFIGURED API PROVIDERS ===")
@@ -1542,6 +1612,79 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_inject(args: argparse.Namespace) -> int:
+    """Inject an external / host-subagent proposal (e.g., Antigravity Gemini 4 Neon/Carbon) into an existing Mode A run."""
+    run_dir = RUNS_DIR / args.run_id
+    manifest_p = run_dir / "manifest.json"
+    if not manifest_p.exists():
+        print(f"ERROR: manifest.json not found in {run_dir}", file=sys.stderr)
+        return 1
+
+    body = Path(args.file).read_text(encoding="utf-8", errors="replace").strip() if args.file else (args.content or "").strip()
+    if not body:
+        print("ERROR: Provide --file or --content with non-empty proposal text", file=sys.stderr)
+        return 1
+
+    workers_dir = run_dir / "workers"
+    workers_dir.mkdir(parents=True, exist_ok=True)
+    out_p = workers_dir / f"{args.id}.md"
+    out_p.write_text(body, encoding="utf-8")
+
+    manifest = json.loads(manifest_p.read_text(encoding="utf-8-sig"))
+    new_entry = {
+        "id": args.id,
+        "harness": args.harness,
+        "provider": args.provider,
+        "model": args.model,
+        "role": args.role or f"Host Ideator ({args.model})",
+        "phase": "ok",
+        "status": "ok",
+        "exit_code": 0,
+        "duration_sec": args.duration_sec,
+        "output_path": str(out_p),
+        "stderr_path": "",
+        "summary": summarize_first_line(body),
+        "error": "",
+    }
+    workers = [w for w in manifest.get("workers", []) if w.get("id") != args.id]
+    workers.append(new_entry)
+    manifest["workers"] = workers
+
+    # Rebuild board_public.md, board_blind.md, blind_map.json
+    prompt_text = (run_dir / "prompt.md").read_text(encoding="utf-8") if (run_dir / "prompt.md").exists() else ""
+    ok_results = [w for w in workers if w.get("status") == "ok" and w.get("output_path") and Path(w["output_path"]).exists()]
+    shuffled = list(ok_results)
+    random.Random(f"{args.run_id}:{len(ok_results)}").shuffle(shuffled)
+
+    blind_map: dict[str, dict[str, Any]] = {}
+    blind_lines = [f"# Anonymized Proposals (Run `{args.run_id}`)", ""]
+    for idx, r in enumerate(shuffled):
+        label = f"Proposal {chr(ord('A') + idx)}"
+        btxt = Path(r["output_path"]).read_text(encoding="utf-8", errors="replace").strip()
+        blind_map[label] = {k: r.get(k, "") for k in ("id", "harness", "provider", "model", "role", "duration_sec")}
+        blind_lines += [f"## {label}", "", btxt, "", "---", ""]
+
+    public_lines = [f"# Crazy Swarm Mode-A Board (Run `{args.run_id}`)", "", "## Original Prompt", prompt_text, ""]
+    for r in workers:
+        op = Path(r["output_path"]) if r.get("output_path") else None
+        btxt = op.read_text(encoding="utf-8", errors="replace").strip() if (op and op.exists()) else f"_FAILED ({r.get('status')}): {r.get('error', '')}_"
+        public_lines += [f"## {r['id']} (`{r['harness']}` x `{r.get('provider','')}/{r['model']}`)", "", btxt, "", "---", ""]
+
+    (run_dir / "board_public.md").write_text("\n".join(public_lines), encoding="utf-8")
+    (run_dir / "board_blind.md").write_text("\n".join(blind_lines), encoding="utf-8")
+    (run_dir / "blind_map.json").write_text(json.dumps(blind_map, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    tracker = RunTracker(run_dir, manifest)
+    tracker.post_event(
+        args.id,
+        "【并入看板】",
+        f"**{args.id}**（`{args.harness} × {args.model}`）提案已并入匿名盲审板与监管看板：{new_entry['summary']}",
+        level="progress",
+    )
+    print(f"[crazy-swarm] 已并入 {args.id} ({args.harness} x {args.model}) 到 run_id={args.run_id}，盲审板与看板已刷新。")
+    return 0
+
+
 def cmd_smoke_test(args: argparse.Namespace) -> int:
     providers = load_providers_config()
     roster_data = load_rosters_config()
@@ -1653,6 +1796,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--run-id", default="latest")
     p_serve.add_argument("--port", type=int, default=8765)
 
+    p_inject = sub.add_parser("inject", help="Inject an external/host subagent proposal (e.g. Gemini 4 Neon/Carbon) into a run")
+    p_inject.add_argument("--run-id", required=True)
+    p_inject.add_argument("--id", required=True)
+    p_inject.add_argument("--harness", default="antigravity")
+    p_inject.add_argument("--provider", default="native")
+    p_inject.add_argument("--model", required=True)
+    p_inject.add_argument("--role", default="")
+    p_inject.add_argument("--file", default=None)
+    p_inject.add_argument("--content", default=None)
+    p_inject.add_argument("--duration-sec", type=float, default=0.0)
+
     p_smoke = sub.add_parser("smoke-test", help="Minimal 1-line end-to-end test across CLI harnesses")
     add_selection_args(p_smoke)
 
@@ -1674,6 +1828,7 @@ def main() -> int:
         "merge": cmd_merge,
         "cleanup": cmd_cleanup,
         "serve": cmd_serve,
+        "inject": cmd_inject,
         "smoke-test": cmd_smoke_test,
     }[cmd](args)
 
